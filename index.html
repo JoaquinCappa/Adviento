@@ -1,0 +1,563 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nuestro Adviento</title>
+<meta name="description" content="Un calendario de adviento hecho a mano, del 1 de diciembre al 1 de enero de 2027.">
+<meta name="theme-color" content="#1b1420">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎁</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,800&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --night: #1b1420;
+    --night-2: #2a1d2e;
+    --wine: #7a1f3d;
+    --wine-2: #9c2b4f;
+    --pine: #1f4a3a;
+    --gold: #e7b75f;
+    --gold-soft: #f3d79b;
+    --paper: #fbf3e4;
+    --paper-2: #f2e4c9;
+    --ink: #3a2530;
+    --ink-soft: #6d5560;
+    --snow: rgba(255,255,255,.85);
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    min-height: 100vh;
+    background:
+      radial-gradient(1200px 600px at 50% -10%, #3b2440 0%, transparent 60%),
+      radial-gradient(800px 500px at 100% 100%, #20352d 0%, transparent 60%),
+      var(--night);
+    color: var(--paper);
+    font-family: "Nunito", system-ui, sans-serif;
+    overflow-x: hidden;
+  }
+  #snow { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+
+  main { position: relative; z-index: 1; max-width: 980px; margin: 0 auto; padding: 32px 16px 64px; }
+
+  header { text-align: center; margin-bottom: 28px; }
+  .kicker { font-family: "Caveat", cursive; font-size: 1.6rem; color: var(--gold); margin: 0; }
+  h1 {
+    font-family: "Fraunces", serif; font-weight: 800; letter-spacing: -.02em;
+    font-size: clamp(2.2rem, 7vw, 4rem); line-height: 1.02; margin: 4px 0 10px;
+  }
+  h1 em { font-style: italic; font-weight: 400; color: var(--gold-soft); }
+  .sub { color: #d9c7cf; max-width: 520px; margin: 0 auto; font-size: 1.02rem; line-height: 1.5; }
+
+  .stats {
+    display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 22px 0 6px;
+  }
+  .pill {
+    background: rgba(255,255,255,.06); border: 1px solid rgba(231,183,95,.25);
+    border-radius: 999px; padding: 8px 14px; font-size: .92rem; color: #eadbe1;
+    display: inline-flex; align-items: center; gap: 8px;
+  }
+  .pill b { color: var(--gold-soft); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .progress { height: 6px; width: min(420px, 100%); margin: 14px auto 0; background: rgba(255,255,255,.08); border-radius: 99px; overflow: hidden; }
+  .progress span { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--wine-2), var(--gold)); border-radius: inherit; transition: width .8s ease; }
+
+  /* ---------- calendar grid ---------- */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    grid-auto-rows: 108px;
+    grid-auto-flow: dense;
+    gap: 10px;
+    padding: 14px;
+    background: linear-gradient(160deg, rgba(122,31,61,.35), rgba(31,74,58,.3));
+    border: 1px solid rgba(231,183,95,.22);
+    border-radius: 22px;
+    box-shadow: 0 30px 80px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.06);
+  }
+  .cell { position: relative; perspective: 900px; }
+  .cell.wide { grid-column: span 2; }
+  .cell.tall { grid-row: span 2; }
+  .cell.finale { grid-column: 1 / -1; }
+
+  .inside {
+    position: absolute; inset: 0; border-radius: var(--radius);
+    background: radial-gradient(circle at 50% 40%, #3e2535, #1a1119);
+    box-shadow: inset 0 4px 18px rgba(0,0,0,.6);
+    display: grid; place-items: center; font-size: 2.2rem;
+  }
+  .door {
+    position: absolute; inset: 0; border: 0; padding: 0; cursor: pointer;
+    border-radius: var(--radius);
+    transform-origin: left center;
+    transition: transform .9s cubic-bezier(.2,.8,.2,1), box-shadow .3s;
+    transform-style: preserve-3d;
+    color: var(--ink); font: inherit;
+    background: var(--paper);
+    box-shadow: 0 6px 16px rgba(0,0,0,.35);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    overflow: hidden;
+  }
+  .door::before {
+    content: ""; position: absolute; inset: 6px; border-radius: 10px;
+    border: 1.5px dashed rgba(58,37,48,.25); pointer-events: none;
+  }
+  .door::after { /* knob */
+    content: ""; position: absolute; right: 10px; top: 50%; width: 7px; height: 7px; border-radius: 50%;
+    background: var(--gold); box-shadow: 0 1px 0 rgba(0,0,0,.25);
+  }
+  .door .num { font-family: "Fraunces", serif; font-weight: 800; font-size: 2rem; line-height: 1; }
+  .door .mon { font-size: .68rem; text-transform: uppercase; letter-spacing: .14em; color: var(--ink-soft); margin-top: 4px; }
+  .door .lock { position: absolute; top: 8px; left: 10px; font-size: .8rem; opacity: .55; }
+
+  /* palette variety */
+  .cell:nth-child(5n+1) .door { background: var(--paper); }
+  .cell:nth-child(5n+2) .door { background: #f6dfe0; }
+  .cell:nth-child(5n+3) .door { background: #e1ece3; }
+  .cell:nth-child(5n+4) .door { background: var(--paper-2); }
+  .cell:nth-child(5n+5) .door { background: #f4e6ee; }
+  .cell.special .door { background: linear-gradient(150deg, var(--wine-2), var(--wine)); color: var(--paper); }
+  .cell.special .door .mon { color: var(--gold-soft); }
+  .cell.special .door::before { border-color: rgba(243,215,155,.45); }
+  .cell.finale .door { background: linear-gradient(120deg, #6d1a37, #9c2b4f 45%, #b07a2a); color: var(--paper); }
+  .cell.finale .door .num { font-size: clamp(1.8rem, 6vw, 2.8rem); }
+  .cell.finale .door .mon { color: var(--gold-soft); font-size: .8rem; }
+  .ribbon { position: absolute; inset: 0; pointer-events: none; }
+  .ribbon::before, .ribbon::after { content: ""; position: absolute; background: rgba(231,183,95,.85); }
+  .ribbon::before { left: 0; right: 0; top: 50%; height: 10px; transform: translateY(-50%); }
+  .ribbon::after { top: 0; bottom: 0; left: 50%; width: 10px; transform: translateX(-50%); }
+  .cell.finale .door .label { position: relative; z-index: 1; background: rgba(27,20,32,.55); padding: 10px 18px; border-radius: 12px; backdrop-filter: blur(2px); text-align: center; }
+
+  .cell.locked .door { cursor: not-allowed; filter: saturate(.6) brightness(.82); }
+  .cell.today .door { animation: glow 2.2s ease-in-out infinite; }
+  .cell.today .door .mon::after { content: " · hoy"; color: var(--wine-2); font-weight: 700; }
+  .cell.special.today .door .mon::after, .cell.finale.today .door .mon::after { color: var(--gold); }
+  @keyframes glow {
+    0%,100% { box-shadow: 0 0 0 2px var(--gold), 0 0 18px 2px rgba(231,183,95,.55); }
+    50%     { box-shadow: 0 0 0 2px var(--gold), 0 0 34px 8px rgba(231,183,95,.8); }
+  }
+  .cell.opened .door { transform: rotateY(-104deg); box-shadow: -6px 6px 16px rgba(0,0,0,.4); pointer-events: none; }
+  .cell.opened .inside { cursor: pointer; }
+  .cell.opened .inside:hover { filter: brightness(1.2); }
+  .shake { animation: shake .45s; }
+  @keyframes shake { 20%{transform:translateX(-5px) rotate(-2deg)} 40%{transform:translateX(5px) rotate(2deg)} 60%{transform:translateX(-3px)} 80%{transform:translateX(3px)} }
+  .door:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 30px); opacity: 0;
+    background: var(--paper); color: var(--ink); padding: 12px 18px; border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.4); font-weight: 600; z-index: 30; transition: .3s; max-width: calc(100% - 32px); text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* ---------- modal ---------- */
+  dialog {
+    border: 0; padding: 0; background: transparent; max-width: min(520px, calc(100% - 32px)); width: 100%;
+    color: var(--ink);
+  }
+  dialog::backdrop { background: rgba(15,9,14,.72); backdrop-filter: blur(4px); }
+  dialog[open] .card { animation: pop .5s cubic-bezier(.2,.9,.3,1.3); }
+  @keyframes pop { from { transform: scale(.85) translateY(20px); opacity: 0; } }
+  .card {
+    position: relative; background: var(--paper); border-radius: 20px; padding: 30px 26px 24px;
+    box-shadow: 0 30px 80px rgba(0,0,0,.5);
+    background-image:
+      linear-gradient(rgba(122,31,61,.06) 1px, transparent 1px);
+    background-size: 100% 32px;
+    max-height: calc(100vh - 48px); overflow-y: auto;
+  }
+  .card .close {
+    position: absolute; top: 12px; right: 12px; width: 36px; height: 36px; border-radius: 50%;
+    border: 0; background: rgba(58,37,48,.08); color: var(--ink); font-size: 1.2rem; cursor: pointer;
+  }
+  .card .emoji { font-size: 3.2rem; text-align: center; line-height: 1; }
+  .card .date { text-align: center; font-size: .78rem; text-transform: uppercase; letter-spacing: .16em; color: var(--wine); margin: 12px 0 4px; font-weight: 700; }
+  .card h2 { font-family: "Fraunces", serif; font-weight: 600; text-align: center; font-size: 1.7rem; margin: 0 0 14px; line-height: 1.15; }
+  .card .body { font-size: 1.06rem; line-height: 1.65; color: #4a3340; }
+  .card .body p { margin: 0 0 12px; }
+  .card .body ul { padding-left: 1.2em; margin: 0 0 12px; }
+  .card .body li { margin-bottom: 4px; }
+  .card .photo { width: 100%; border-radius: 12px; margin: 4px 0 14px; display: block; box-shadow: 0 6px 18px rgba(0,0,0,.2); }
+  .card .sign { font-family: "Caveat", cursive; font-size: 1.7rem; color: var(--wine); text-align: right; margin-top: 6px; }
+  .ticket {
+    margin: 14px 0 6px; padding: 16px 18px; border-radius: 12px;
+    background: linear-gradient(135deg, var(--wine-2), var(--wine)); color: var(--paper);
+    position: relative; text-align: center;
+    -webkit-mask: radial-gradient(circle 10px at 0 50%, transparent 98%, #000) left / 51% 100% no-repeat,
+                  radial-gradient(circle 10px at 100% 50%, transparent 98%, #000) right / 51% 100% no-repeat;
+            mask: radial-gradient(circle 10px at 0 50%, transparent 98%, #000) left / 51% 100% no-repeat,
+                  radial-gradient(circle 10px at 100% 50%, transparent 98%, #000) right / 51% 100% no-repeat;
+  }
+  .ticket small { display: block; letter-spacing: .2em; font-size: .7rem; color: var(--gold-soft); text-transform: uppercase; }
+  .ticket strong { font-family: "Fraunces", serif; font-size: 1.25rem; display: block; margin: 4px 0; }
+  .ticket span { font-size: .82rem; opacity: .85; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px; margin-top: 8px;
+    background: var(--pine); color: #fff; text-decoration: none; padding: 10px 16px; border-radius: 999px; font-weight: 700; font-size: .95rem;
+  }
+  .answer { width: 100%; min-height: 80px; margin-top: 6px; border-radius: 10px; border: 1.5px solid rgba(58,37,48,.2); padding: 10px 12px; font: inherit; font-size: 1rem; background: #fffaf1; color: var(--ink); resize: vertical; }
+  .answer:focus { outline: 2px solid var(--gold); border-color: transparent; }
+  .saved { font-size: .8rem; color: var(--pine); height: 1em; margin-top: 4px; }
+
+  footer { text-align: center; margin-top: 30px; color: #b9a6ae; font-size: .9rem; }
+  footer .heart { color: var(--wine-2); }
+  .preview-badge { position: fixed; top: 10px; right: 10px; z-index: 40; background: var(--gold); color: var(--ink); padding: 6px 10px; border-radius: 8px; font-size: .75rem; font-weight: 700; }
+
+  #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 50; }
+
+  @media (max-width: 420px) {
+    .grid { grid-template-columns: repeat(4, 1fr); grid-auto-rows: 84px; gap: 8px; padding: 10px; }
+    .door .num { font-size: 1.55rem; }
+    .door .mon { font-size: .58rem; letter-spacing: .1em; }
+    .door::after { right: 7px; width: 6px; height: 6px; }
+    .card { padding: 26px 20px 20px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .door, .progress span { transition: none; }
+    .cell.today .door, dialog[open] .card { animation: none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+<canvas id="confetti" aria-hidden="true"></canvas>
+
+<main>
+  <header>
+    <p class="kicker" id="kicker"></p>
+    <h1>Nuestro <em>adviento</em></h1>
+    <p class="sub" id="sub"></p>
+    <div class="stats">
+      <span class="pill">🎄 <span id="countdown">…</span></span>
+      <span class="pill">🎁 Abiertas: <b id="opened-count">0</b>/32</span>
+    </div>
+    <div class="progress" aria-hidden="true"><span id="bar"></span></div>
+  </header>
+
+  <section class="grid" id="grid" aria-label="Calendario de adviento"></section>
+
+  <footer>
+    Hecho con <span class="heart">♥</span> por <span id="footer-from"></span>, una puerta por día.
+  </footer>
+</main>
+
+<dialog id="modal" aria-labelledby="m-title">
+  <div class="card">
+    <button class="close" id="m-close" aria-label="Cerrar">✕</button>
+    <div class="emoji" id="m-emoji"></div>
+    <div class="date" id="m-date"></div>
+    <h2 id="m-title"></h2>
+    <div class="body" id="m-body"></div>
+    <div class="sign" id="m-sign"></div>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* =====================================================================
+   ✏️  PERSONALIZÁ ACÁ
+   - PARA: cómo le decís a ella (aparece en el título y los mensajes).
+   - DE:   tu nombre o apodo (firma de cada carta).
+   - Cada día tiene: emoji, titulo, texto (HTML simple) y opcionalmente:
+       vale:     { titulo, detalle }      -> dibuja un cupón canjeable
+       pregunta: "texto"                  -> caja para que ella responda (se guarda en su navegador)
+       cancion:  "https://open.spotify.com/track/..."   -> botón para escucharla
+       foto:     "fotos/dia-05.jpg"       -> imagen dentro de la carta
+   ===================================================================== */
+const PARA = "mi amor";
+const DE   = "tu novio";
+
+const DIAS = {
+  "12-01": { emoji: "✨", titulo: "Empieza la cuenta regresiva",
+    texto: `<p>Hola, ${PARA}. Te armé este calendario para que cada día de diciembre tengas una puertita que abrir, hasta que lleguemos juntos al 2027.</p><p>Hay cartitas, vales, preguntas y alguna que otra sorpresa. Una regla: no se vale espiar (igual están con candado 😌).</p>` },
+  "12-02": { emoji: "😂", titulo: "Lo que me gusta de vos #1",
+    texto: `<p>Tu risa. Esa que se te escapa cuando algo te causa gracia de verdad y no la podés frenar. Es mi sonido favorito del mundo y me esfuerzo todos los días para escucharla.</p>` },
+  "12-03": { emoji: "🥐", titulo: "Un vale para arrancar",
+    texto: `<p>Para empezar diciembre con todo:</p>`,
+    vale: { titulo: "Desayuno en la cama", detalle: "Elegís el día. Incluye café como te gusta y cero apuro." } },
+  "12-04": { emoji: "💭", titulo: "Pregunta del día",
+    texto: `<p>Hoy te toca a vos escribir. Contame, aunque sea en dos líneas:</p>`,
+    pregunta: "¿Cuál es tu recuerdo favorito de nosotros dos?" },
+  "12-05": { emoji: "🎶", titulo: "Una canción para hoy",
+    texto: `<p>Ponete los auriculares y escuchá nuestra canción pensando en mí. Si estamos juntos, la bailamos en la cocina aunque quede ridículo.</p>` },
+  "12-06": { emoji: "💆‍♀️", titulo: "Mimos oficiales",
+    texto: `<p>Te merecés un descanso de verdad.</p>`,
+    vale: { titulo: "Masaje de 20 minutos", detalle: "Con cremita incluida. Sin reloj a la vista (bueno, 20 mínimo)." } },
+  "12-07": { emoji: "👀", titulo: "Lo que me gusta de vos #2",
+    texto: `<p>Cómo me mirás cuando creés que no me doy cuenta. Me doy cuenta. Siempre. Y cada vez me pone igual de contento que la primera.</p>` },
+  "12-08": { emoji: "🎄", titulo: "Día de armar el arbolito",
+    texto: `<p>Dice la tradición que hoy se arma el árbol. Y yo no me imagino armándolo con nadie más.</p>`,
+    vale: { titulo: "Armamos el arbolito juntos", detalle: "Vos dirigís, yo desenredo las luces. Música navideña obligatoria." } },
+  "12-09": { emoji: "🤳", titulo: "Reto del día",
+    texto: `<p>Mandame una selfie con tu mejor cara navideña. Gorrito, guirnalda, lo que encuentres. Puntos extra por creatividad.</p><p>El premio: un beso por cada punto. Yo soy el jurado (y soy muy generoso).</p>` },
+  "12-10": { emoji: "📜", titulo: "Diez cosas, a mitad de camino",
+    texto: `<p>Diez cosas que me encantan de vos, sin ningún orden:</p><ul><li>Lo buena persona que sos.</li><li>Tu forma de cuidar a la gente que querés.</li><li>Tus ocurrencias.</li><li>Que me entiendas sin que hable.</li><li>Tus abrazos.</li><li>Cómo te emocionás con las cosas chiquitas.</li><li>Tu paciencia conmigo.</li><li>Lo linda que estás recién levantada.</li><li>Que me hagas querer ser mejor.</li><li>Que seas vos.</li></ul>` },
+  "12-11": { emoji: "🍿", titulo: "Noche de peli",
+    texto: `<p>Hoy elegís vos. Y lo digo en serio.</p>`,
+    vale: { titulo: "Peli elegida por vos", detalle: "Sin quejas, sin «¿otra vez esa?» y con pochoclos." } },
+  "12-12": { emoji: "🌟", titulo: "La primera vez",
+    texto: `<p>Me acuerdo de la primera vez que te vi. No sabía todo lo que iba a venir después, pero algo adentro mío ya lo sospechaba.</p><p>Gracias por cada día desde ese momento.</p>` },
+  "12-13": { emoji: "🍦", titulo: "Antojo cumplido",
+    texto: `<p>Lo que tengas ganas: helado, chocolate, algo dulce a medianoche…</p>`,
+    vale: { titulo: "Un antojo, cuando quieras", detalle: "Yo lo voy a buscar. Vos solo decís qué." } },
+  "12-14": { emoji: "🧭", titulo: "Ya vamos por la mitad",
+    texto: `<p>Catorce puertitas abiertas. Si este diciembre fuera un viaje, ya estamos en la parte donde el paisaje se pone más lindo.</p><p>Gracias por hacer que hasta los días normales se sientan especiales.</p>` },
+  "12-15": { emoji: "✈️", titulo: "Pregunta del día",
+    texto: `<p>Soñemos un poco:</p>`,
+    pregunta: "Si el año que viene pudiéramos viajar a cualquier lugar, ¿a dónde iríamos?" },
+  "12-16": { emoji: "🎈", titulo: "Sorpresa",
+    texto: `<p>No te voy a contar nada. Solo que te pongas linda (más) y que confíes en mí.</p>`,
+    vale: { titulo: "Una cita sorpresa", detalle: "Yo organizo todo. Vos solo aparecés." } },
+  "12-17": { emoji: "💪", titulo: "Lo que me gusta de vos #3",
+    texto: `<p>Lo fuerte que sos. Las veces que las cosas se pusieron difíciles y vos igual seguiste. Te admiro muchísimo, aunque no te lo diga tanto como debería.</p>` },
+  "12-18": { emoji: "🍝", titulo: "Chef por un día",
+    texto: `<p>Hoy cocino yo. Lo que vos quieras.</p>`,
+    vale: { titulo: "Tu comida favorita", detalle: "Hecha por mí, con amor (y quizás con un tutorial)." } },
+  "12-19": { emoji: "🌈", titulo: "Pregunta del día",
+    texto: `<p>Antes de que termine el año, quiero saber:</p>`,
+    pregunta: "Tres cosas que te hicieron feliz este año." },
+  "12-20": { emoji: "🏆", titulo: "Poder absoluto",
+    texto: `<p>Un vale muy valioso. Usalo con sabiduría.</p>`,
+    vale: { titulo: "Ganás una discusión", detalle: "Cualquiera. Sin derecho a réplica. Válido una sola vez 😇" } },
+  "12-21": { emoji: "☀️", titulo: "El día más largo del año",
+    texto: `<p>Hoy es el día con más horas de sol de todo el año.</p><p>Y aun así, si es con vos, me sigue pareciendo corto.</p>` },
+  "12-22": { emoji: "🤗", titulo: "Recarga de energía",
+    texto: `<p>Para los días de mucho estrés de fin de año:</p>`,
+    vale: { titulo: "Abrazo de un minuto entero", detalle: "Canjeable las veces que haga falta. Este vale no se vence." } },
+  "12-23": { emoji: "🌙", titulo: "Mañana es Nochebuena",
+    texto: `<p>Último día de espera antes de lo lindo. Hoy te propongo algo tranqui:</p>`,
+    vale: { titulo: "Paseo de noche, de la mano", detalle: "A ver las luces del barrio y charlar de todo y de nada." } },
+  "12-24": { emoji: "🕯️", titulo: "Nochebuena",
+    texto: `<p>${PARA[0].toUpperCase() + PARA.slice(1)}:</p><p>Esta noche, entre la comida, los brindis y el ruido, quiero que sepas una cosa: no hay ningún lugar donde prefiera estar que a tu lado.</p><p>Gracias por ser mi casa, mi calma y mi mejor plan. Te amo con todo lo que soy.</p>` },
+  "12-25": { emoji: "🎅", titulo: "¡Feliz Navidad!",
+    texto: `<p>Me preguntaron qué quería para Navidad y no supe qué contestar… porque mi regalo favorito ya lo tengo y se llama como vos.</p><p>Feliz Navidad, amor. 🎄</p>`, confeti: true },
+  "12-26": { emoji: "🛋️", titulo: "Día de recuperación",
+    texto: `<p>Después de tanta fiesta, nos merecemos esto:</p>`,
+    vale: { titulo: "Un día de no hacer nada", detalle: "Juntos, en pijama, con series y comida rica. Prohibido ser productivos." } },
+  "12-27": { emoji: "📸", titulo: "Pregunta del día",
+    texto: `<p>Mirando para atrás:</p>`,
+    pregunta: "¿Cuál fue tu momento favorito de este año juntos?" },
+  "12-28": { emoji: "🐣", titulo: "Día de los Inocentes",
+    texto: `<p>Hoy no hay mensaje. Lo siento, me quedé sin ideas. 😔</p><p>…</p><p>¡Inocente palomita! 🕊️ Nunca me voy a quedar sin cosas lindas para decirte. Hoy, por ejemplo: sos lo mejor que me pasó.</p>` },
+  "12-29": { emoji: "🙃", titulo: "Lo que me gusta de vos #4",
+    texto: `<p>Tus manías. Sí, esas. Las que vos pensás que son raras. Para mí son las cosas que hacen que seas exactamente vos, y no te cambiaría ni una.</p>` },
+  "12-30": { emoji: "🍷", titulo: "Una salida para cerrar el año",
+    texto: `<p>Antes de que se termine el 2026, una última cita como corresponde:</p>`,
+    vale: { titulo: "Cena afuera, vos elegís dónde", detalle: "Invito yo. Postre incluido, obviamente." } },
+  "12-31": { emoji: "🥂", titulo: "Último día del 2026",
+    texto: `<p>Se termina el año y quiero darte las gracias.</p><p>Por cada risa, cada charla larga, cada abrazo y cada vez que me bancaste. Este año fue mejor porque estuviste vos.</p><p>Esta noche, cuando suenen las doce, el primer abrazo es mío. 🎆</p>` },
+  "01-01": { emoji: "🎆", titulo: "¡Feliz 2027!",
+    texto: `<p>Llegamos. Treinta y dos puertitas después, acá estamos: empezando un año nuevo juntos.</p><p>Para este 2027 te prometo:</p><ul><li>Seguir haciéndote reír.</li><li>Cuidarte en los días buenos y en los difíciles.</li><li>Más viajes, más planes y más domingos lentos.</li><li>Elegirte todos los días.</li></ul><p>Gracias por abrir cada puerta conmigo. La mejor todavía no la abrimos: es todo lo que viene.</p><p>Te amo. Feliz año nuevo. 💛</p>`, confeti: true },
+};
+
+/* ===================================================================== */
+
+const params = new URLSearchParams(location.search);
+const PREVIEW = params.has("preview");
+const FAKE_TODAY = params.get("hoy"); // ej: ?hoy=2026-12-24 para probar
+const STORE_KEY = "adviento-2026-abiertas";
+const ANSWERS_KEY = "adviento-2026-respuestas";
+
+const meses = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+const diasSemana = ["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
+
+function today() {
+  if (FAKE_TODAY) { const [y,m,d] = FAKE_TODAY.split("-").map(Number); return new Date(y, m-1, d); }
+  const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate());
+}
+
+// 31 días de diciembre 2026 + 1 de enero 2027
+const doors = [];
+for (let d = 1; d <= 31; d++) doors.push({ key: `12-${String(d).padStart(2,"0")}`, date: new Date(2026, 11, d), n: d, mes: "dic" });
+doors.push({ key: "01-01", date: new Date(2027, 0, 1), n: 1, mes: "ene", finale: true });
+
+const SPECIAL = new Set(["12-08","12-24","12-25","12-31"]);
+// 31 puertas + 5 dobles = 36 casilleros: cierra perfecto en 4, 6 o 9 columnas
+const WIDE = new Set(["12-08","12-14","12-24","12-25","12-31"]);
+const TALL = new Set();
+
+function load(key, fallback) { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } }
+function save(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch {} }
+let opened = new Set(load(STORE_KEY, []));
+let answers = load(ANSWERS_KEY, {});
+
+// Orden mezclado (fijo) como en los calendarios de verdad
+function seededShuffle(arr, seed) {
+  const a = arr.slice(); let s = seed;
+  const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+
+const grid = document.getElementById("grid");
+const isUnlocked = (door) => PREVIEW || door.date <= today();
+
+function render() {
+  grid.innerHTML = "";
+  const order = seededShuffle(doors.filter(d => !d.finale), 1224).concat(doors.filter(d => d.finale));
+  const t = today().getTime();
+  for (const door of order) {
+    const cell = document.createElement("div");
+    cell.className = "cell";
+    if (SPECIAL.has(door.key)) cell.classList.add("special");
+    if (WIDE.has(door.key)) cell.classList.add("wide");
+    if (TALL.has(door.key)) cell.classList.add("tall");
+    if (door.finale) cell.classList.add("finale");
+    if (!isUnlocked(door)) cell.classList.add("locked");
+    if (door.date.getTime() === t) cell.classList.add("today");
+    if (opened.has(door.key)) cell.classList.add("opened");
+
+    const data = DIAS[door.key] || {};
+    const inside = document.createElement("div");
+    inside.className = "inside";
+    inside.textContent = data.emoji || "🎁";
+    inside.addEventListener("click", () => showDay(door));
+
+    const btn = document.createElement("button");
+    btn.className = "door";
+    btn.setAttribute("aria-label", `Puerta del ${door.n} de ${door.mes === "dic" ? "diciembre" : "enero"}`);
+    btn.innerHTML = door.finale
+      ? `<div class="ribbon"></div><div class="label"><div class="num">1 de enero</div><div class="mon">el gran final · 2027</div></div>`
+      : `${isUnlocked(door) ? "" : '<span class="lock">🔒</span>'}<span class="num">${door.n}</span><span class="mon">${door.mes}</span>`;
+    btn.addEventListener("click", () => tryOpen(door, cell, btn));
+
+    cell.append(inside, btn);
+    grid.append(cell);
+  }
+  updateStats();
+}
+
+function tryOpen(door, cell, btn) {
+  if (!isUnlocked(door)) {
+    btn.classList.remove("shake"); void btn.offsetWidth; btn.classList.add("shake");
+    const faltan = Math.round((door.date - today()) / 864e5);
+    toast(faltan === 1 ? "¡Paciencia! Esta se abre mañana 💛" : `¡Ey, sin espiar! Faltan ${faltan} días 🙈`);
+    return;
+  }
+  opened.add(door.key); save(STORE_KEY, [...opened]);
+  cell.classList.add("opened");
+  updateStats();
+  setTimeout(() => showDay(door), 650);
+}
+
+const modal = document.getElementById("modal");
+function showDay(door) {
+  const data = DIAS[door.key] || { emoji: "🎁", titulo: "Sorpresa", texto: "<p>Te quiero.</p>" };
+  const d = door.date;
+  document.getElementById("m-emoji").textContent = data.emoji;
+  document.getElementById("m-date").textContent = `${diasSemana[d.getDay()]} ${d.getDate()} de ${meses[d.getMonth()]}`;
+  document.getElementById("m-title").textContent = data.titulo;
+  const body = document.getElementById("m-body");
+  let html = "";
+  if (data.foto) html += `<img class="photo" src="${data.foto}" alt="">`;
+  html += data.texto;
+  if (data.vale) html += `<div class="ticket"><small>Vale por</small><strong>${data.vale.titulo}</strong><span>${data.vale.detalle}</span></div>
+    <p style="font-size:.85rem;color:var(--ink-soft);text-align:center;margin-top:8px">Sacale captura y canjealo cuando quieras 😉</p>`;
+  if (data.cancion) html += `<p style="text-align:center"><a class="btn" href="${data.cancion}" target="_blank" rel="noopener">▶ Escuchar la canción</a></p>`;
+  if (data.pregunta) html += `<p><strong>${data.pregunta}</strong></p><textarea class="answer" id="answer" placeholder="Escribí acá…"></textarea><div class="saved" id="saved"></div>`;
+  body.innerHTML = html;
+  document.getElementById("m-sign").textContent = `— ${DE}`;
+
+  if (data.pregunta) {
+    const ta = document.getElementById("answer"), saved = document.getElementById("saved");
+    ta.value = answers[door.key] || "";
+    let timer;
+    ta.addEventListener("input", () => {
+      answers[door.key] = ta.value; save(ANSWERS_KEY, answers);
+      clearTimeout(timer); saved.textContent = "Guardado ✓"; timer = setTimeout(() => saved.textContent = "", 1500);
+    });
+  }
+  if (!modal.open) modal.showModal();
+  modal.querySelector(".card").scrollTop = 0;
+  if (data.confeti) confetti();
+}
+document.getElementById("m-close").addEventListener("click", () => modal.close());
+modal.addEventListener("click", (e) => { if (e.target === modal) modal.close(); });
+
+function updateStats() {
+  document.getElementById("opened-count").textContent = opened.size;
+  document.getElementById("bar").style.width = `${(opened.size / 32) * 100}%`;
+}
+
+let toastTimer;
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg; el.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+}
+
+function updateCountdown() {
+  const target = new Date(2027, 0, 1, 0, 0, 0);
+  const now = FAKE_TODAY ? today() : new Date();
+  const el = document.getElementById("countdown");
+  const diff = target - now;
+  if (diff <= 0) { el.innerHTML = "<b>¡Feliz 2027!</b>"; return; }
+  const dd = Math.floor(diff / 864e5), hh = Math.floor(diff / 36e5) % 24, mm = Math.floor(diff / 6e4) % 60;
+  el.innerHTML = `Faltan <b>${dd}d ${hh}h ${mm}m</b> para el 2027`;
+}
+
+// textos de cabecera
+const Para = PARA[0].toUpperCase() + PARA.slice(1);
+document.getElementById("kicker").textContent = `Para ${PARA}`;
+document.getElementById("sub").textContent = `${Para}: una puertita por día, del 1 de diciembre al 1 de enero. Cada una se abre en su fecha. Tocá la que brilla.`;
+document.getElementById("footer-from").textContent = DE;
+if (PREVIEW) { const b = document.createElement("div"); b.className = "preview-badge"; b.textContent = "MODO PRUEBA · todo desbloqueado"; document.body.append(b); }
+
+render();
+updateCountdown();
+setInterval(updateCountdown, 30000);
+// si queda abierta pasada la medianoche, se actualiza sola
+let lastDay = today().getTime();
+setInterval(() => { if (today().getTime() !== lastDay) { lastDay = today().getTime(); render(); } }, 60000);
+
+/* ---------- nieve ---------- */
+(() => {
+  const c = document.getElementById("snow"), ctx = c.getContext("2d");
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  let w, h, flakes;
+  const resize = () => {
+    w = c.width = innerWidth * devicePixelRatio; h = c.height = innerHeight * devicePixelRatio;
+    flakes = Array.from({ length: Math.min(120, Math.round(innerWidth / 8)) }, () => ({
+      x: Math.random() * w, y: Math.random() * h, r: (Math.random() * 1.8 + .6) * devicePixelRatio,
+      s: (Math.random() * .5 + .25) * devicePixelRatio, d: Math.random() * Math.PI * 2,
+    }));
+  };
+  resize(); addEventListener("resize", resize);
+  (function tick() {
+    ctx.clearRect(0, 0, w, h); ctx.fillStyle = "rgba(255,255,255,.75)";
+    for (const f of flakes) {
+      f.y += f.s; f.d += .01; f.x += Math.sin(f.d) * .3 * devicePixelRatio;
+      if (f.y > h) { f.y = -5; f.x = Math.random() * w; }
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill();
+    }
+    requestAnimationFrame(tick);
+  })();
+})();
+
+/* ---------- confeti ---------- */
+function confetti() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const c = document.getElementById("confetti"), ctx = c.getContext("2d");
+  const dpr = devicePixelRatio; c.width = innerWidth * dpr; c.height = innerHeight * dpr;
+  const colors = ["#e7b75f", "#9c2b4f", "#f3d79b", "#2f7a5d", "#fbf3e4", "#d9475f"];
+  const parts = Array.from({ length: 160 }, () => ({
+    x: c.width / 2 + (Math.random() - .5) * c.width * .3, y: c.height * .45,
+    vx: (Math.random() - .5) * 18 * dpr, vy: (-Math.random() * 16 - 6) * dpr,
+    w: (6 + Math.random() * 6) * dpr, h: (3 + Math.random() * 4) * dpr,
+    a: Math.random() * Math.PI, va: (Math.random() - .5) * .3, color: colors[Math.floor(Math.random() * colors.length)],
+  }));
+  let frames = 0;
+  (function tick() {
+    ctx.clearRect(0, 0, c.width, c.height);
+    for (const p of parts) {
+      p.vy += .45 * dpr; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.a += p.va;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); ctx.fillStyle = p.color; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); ctx.restore();
+    }
+    if (++frames < 220) requestAnimationFrame(tick); else ctx.clearRect(0, 0, c.width, c.height);
+  })();
+}
+</script>
+</body>
+</html>
